@@ -18,9 +18,9 @@ work on the RØDECaster Pro II (untested).
 
 | OS              | Status                                                                                  |
 | --------------- | --------------------------------------------------------------------------------------- |
-| Linux (systemd) | tested — full login/shutdown cycles verified on real hardware                          |
-| macOS           | best-effort, **untested** — LaunchAgent provided, see [Other platforms](#other-platforms-best-effort-untested) |
-| Windows         | partial — protocol works; shutdown darkening needs a service that doesn't exist yet    |
+| Linux (systemd) | Tested — full login/shutdown cycles verified on real hardware                          |
+| macOS           | Best-effort, **untested** — LaunchAgent provided, see [Other platforms](#other-platforms-best-effort-untested) |
+| Windows         | Partial — protocol works; shutdown darkening needs a service that doesn't exist yet    |
 
 ## Quick install (Linux)
 
