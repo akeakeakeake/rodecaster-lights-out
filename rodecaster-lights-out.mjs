@@ -18,7 +18,8 @@
  * desk presents a second HID face that the stock filter may pick instead.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import HID from 'node-hid'
 import { HidTransport } from './src/hid-transport.js'
 import { RodecasterDevice } from './src/device.js'
@@ -29,7 +30,12 @@ const OFF = 0
 const BLACK = 'ff000000' // opaque black: kills the knob-ring colour LEDs
 const APPLY_DELAY_MS = 700 // let firmware apply the writes before we close
 const HARD_EXIT_MS = 4000 // safety: never outlive systemd's stop window by much
-const STATE_FILE = `${process.env.HOME}/.local/state/rodecaster-lights-out/state.json`
+// State dir: env override (used by the Windows service, which runs as SYSTEM
+// and must not write into the system profile), else the user's home dir via
+// os.homedir() — process.env.HOME is unset on Windows.
+const STATE_DIR =
+	process.env.RODECASTER_STATE_DIR || join(homedir(), '.local', 'state', 'rodecaster-lights-out')
+const STATE_FILE = join(STATE_DIR, 'state.json')
 
 // --darken-once: run the shutdown sequence (save current preferences, then
 // zero/black everything light-related) and exit. A one-shot building block for
@@ -50,7 +56,7 @@ function readState() {
 
 function writeState(patch) {
 	try {
-		mkdirSync(dirname(STATE_FILE), { recursive: true })
+		mkdirSync(STATE_DIR, { recursive: true })
 		writeFileSync(STATE_FILE, `${JSON.stringify({ ...readState(), ...patch }, null, 1)}\n`)
 	} catch (err) {
 		console.error(`[rodecaster] could not save state: ${err.message}`)
