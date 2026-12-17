@@ -20,7 +20,7 @@ work on the RØDECaster Pro II (untested).
 | --------------- | ------------------------------------------------------------------------------------------------- |
 | Linux (systemd) | Tested; full login/shutdown cycles verified on real hardware                                       |
 | macOS           | Best-effort, **untested**; `install-mac.sh` + LaunchAgent provided                                 |
-| Windows         | Untested; two modes: logon task (no admin, brighten only) or service (admin, darkens at shutdown)  |
+| Windows         | Untested; one install method: the service (admin rights), brightens at boot and darkens at shutdown  |
 
 ## Quick install (Linux)
 
@@ -99,23 +99,7 @@ what turns this from "best-effort" into "supported".
 
 The protocol works on Windows, but darkening at shutdown needs a real Windows
 service, because Windows kills user-session processes at power-off without any
-signal. Two modes exist; pick one.
-
-**Mode A: logon task (no admin; brighten only)**
-
-One-shot installer (untested; review `install-windows.ps1` first if you like):
-
-```powershell
-irm https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-windows.ps1 | iex
-```
-
-It registers a current-user scheduled task (`RODECaster Lights Out`, no admin
-rights needed) that runs the daemon hidden at every logon via
-`windows/run-lights-out.vbs`; logs go to `%TEMP%\rodecaster-lights-out.log`.
-The daemon reconnects on its own if you replug the desk's USB. The desk stays
-bright at shutdown in this mode; Mode B fixes that.
-
-**Mode B: service (admin; brighten + darken)**
+signal. So there is exactly one install method: the service.
 
 A small C# wrapper (`windows/RODECasterLightsOutService.cs`) is compiled at
 install time with the .NET Framework compiler that ships with every Windows
@@ -130,16 +114,16 @@ node rodecaster-lights-out.mjs --darken-once
 (connects, saves your current preferences, zeroes everything light-related,
 exits; the exact shutdown sequence, on demand).
 
-Two steps, both best-effort and untested on real hardware:
+**One-shot installer** (elevated PowerShell; untested on real hardware;
+review `install-service.ps1` first if you like):
 
 ```powershell
-# 1. as your normal user: install code + dependencies (this is Mode A)
-irm https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-windows.ps1 | iex
-
-# 2. from an elevated PowerShell: convert to the service
-#    (removes the logon task, so only one daemon runs)
 irm https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-service.ps1 | iex
 ```
+
+It fetches the code and dependencies when nothing is installed there yet,
+compiles the wrapper, registers and starts the service, and removes a
+leftover logon task from older installs so only one daemon runs.
 
 Caveats, honestly:
 
@@ -148,8 +132,8 @@ Caveats, honestly:
   `C:\ProgramData\rodecaster-lights-out\service.log` if it misbehaves.
 - SCM allows stopping services only a few seconds at shutdown. The wrapper
   budgets ~4 seconds for darkening; if that isn't enough (or the desk is off),
-  the desk simply stays bright, which is Mode A's behaviour anyway. No
-  regression.
+  the desk simply stays bright until your next login, no worse than not
+  installing anything.
 - With Fast Startup the shutdown path may differ; worst case the desk stays
   bright until the next login.
 - Service state and logs live in `C:\ProgramData\rodecaster-lights-out\`

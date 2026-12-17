@@ -37,8 +37,8 @@ case "$(uname -s)" in
 		exit 1 ;;
 	MINGW*|MSYS*|CYGWIN*|Windows_NT)
 		warn "This installer is Linux-only (systemd + udev)."
-		warn "Windows (best-effort; logon-brighten only — no shutdown-darkening without a service):"
-		warn "  irm https://github.com/$REPO/releases/latest/download/install-windows.ps1 | iex"
+		warn "Windows (best-effort; untested; darkening at shutdown needs the service, run from an elevated shell):"
+		warn "  irm https://github.com/$REPO/releases/latest/download/install-service.ps1 | iex"
 		exit 1 ;;
 	*)
 		die "unsupported OS: $(uname -s)" ;;

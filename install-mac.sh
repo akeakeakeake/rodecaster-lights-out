@@ -29,7 +29,7 @@ warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
 
 # ---------------------------------------------------------------- platform guard
-[ "$(uname -s)" = "Darwin" ] || die "This installer is for macOS only. Linux: use install.sh. Windows: use install-windows.ps1."
+[ "$(uname -s)" = "Darwin" ] || die "This installer is for macOS only. Linux: use install.sh. Windows: use install-service.ps1 (elevated shell)."
 
 # ---------------------------------------------------------------- sanity checks
 command -v node >/dev/null 2>&1 || die "node not found — install Node.js >= 20 first (e.g. 'brew install node')"

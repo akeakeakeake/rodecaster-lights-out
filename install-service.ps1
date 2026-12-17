@@ -1,9 +1,10 @@
 # RODECaster Lights Out - Windows service installer
 # STATUS: best-effort, UNTESTED on real hardware. Requires admin rights.
 #
-# Converts a Mode A setup (installed by install-windows.ps1) into a real
-# Windows service ("Mode B"): the daemon then runs from BOOT, and the service
-# catches SERVICE_CONTROL_SHUTDOWN so the desk darkens before power-off.
+# Self-contained installer: fetches the code and dependencies when nothing
+# is installed yet, then registers the Windows service. The daemon runs from
+# BOOT, and the service catches SERVICE_CONTROL_SHUTDOWN so the desk darkens
+# before power-off (via the daemon's one-shot mode, --darken-once).
 # The small C# wrapper in windows\RODECasterLightsOutService.cs is compiled
 # locally with the .NET Framework compiler that ships with Windows 10/11;
 # nothing third-party is downloaded.
@@ -13,7 +14,8 @@
 #   Or one-liner from an *admin* shell:
 #     irm https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-service.ps1 | iex
 #
-# Safe to re-run: updates the compiled binary in place.
+# Safe to re-run: refreshes a git checkout, reinstalls missing dependencies
+# and updates the compiled binary in place.
 
 $ErrorActionPreference = 'Stop'
 
@@ -37,6 +39,27 @@ if (-not $isAdmin) { Fail 'this installer needs admin rights - re-run from an el
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     Fail 'node not found - install Node.js LTS first: winget install OpenJS.NodeJS.LTS'
 }
+if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
+    Fail 'npm not found - reinstall Node.js with npm included'
+}
+
+# ---------------------------------------------------------------- fetch source
+function Fetch-Source($dest) {
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        Log "cloning https://github.com/$Repo"
+        git clone --depth 1 --branch $Branch "https://github.com/$Repo" $dest
+        if ($LASTEXITCODE -ne 0) { Fail "git clone failed (exit $LASTEXITCODE)" }
+    } else {
+        Log 'downloading source zip (git not found)'
+        $zip = Join-Path $env:TEMP 'rodecaster-lights-out.zip'
+        Invoke-WebRequest -UseBasicParsing -Uri "https://codeload.github.com/$Repo/zip/refs/heads/$Branch" -OutFile $zip
+        $tmp = Join-Path $env:TEMP ("rlt-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+        Expand-Archive -Path $zip -DestinationPath $tmp
+        $root = Get-ChildItem $tmp | Select-Object -First 1
+        Move-Item -Path $root.FullName -Destination $dest
+        Remove-Item $tmp, $zip -Force -ErrorAction SilentlyContinue
+    }
+}
 
 # ---------------------------------------------------------------- locate sources
 $SourceDir = $null
@@ -46,11 +69,33 @@ foreach ($candidate in @($DefaultDir, $PSScriptRoot)) {
         break
     }
 }
+
 if (-not $SourceDir) {
-    Fail 'no install found. Run install-windows.ps1 first (installs code + dependencies), then re-run this script.'
+    Log "no install found; fetching the code into $DefaultDir"
+    if (Test-Path $DefaultDir) {
+        $backup = "$DefaultDir.bak.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+        Write-Warning "$DefaultDir exists but doesn't look like this project - moving it aside to $backup"
+        Move-Item $DefaultDir $backup
+    }
+    Fetch-Source $DefaultDir
+    $SourceDir = $DefaultDir
+} elseif ($SourceDir -eq $DefaultDir -and (Test-Path (Join-Path $SourceDir '.git'))) {
+    Log "updating existing checkout in $SourceDir"
+    git -C $SourceDir pull --ff-only
 }
+
+if (-not (Test-Path (Join-Path $SourceDir 'rodecaster-lights-out.mjs'))) {
+    Fail "daemon script missing: $(Join-Path $SourceDir 'rodecaster-lights-out.mjs')"
+}
+
+# ---------------------------------------------------------------- dependencies
 if (-not (Test-Path (Join-Path $SourceDir 'node_modules\node-hid\package.json'))) {
-    Fail "node-hid is missing in $SourceDir - run install-windows.ps1 (or 'npm install' there) first."
+    Log 'installing npm dependencies (node-hid)'
+    Push-Location $SourceDir
+    try {
+        & npm install --omit=dev --no-audit --no-fund --loglevel=error
+        if ($LASTEXITCODE -ne 0) { Fail "npm install failed (exit $LASTEXITCODE)" }
+    } finally { Pop-Location }
 }
 
 $csFile = $null
@@ -101,9 +146,10 @@ if (-not $service) {
         -Description 'Keeps a RODECaster Duo bright while the PC is on and dark at shutdown.'
 }
 
-# The logon task would run a second daemon; the service replaces it.
+# A leftover logon task from older installs would run a second daemon; the
+# service replaces it.
 if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
-    Log "removing logon task '$TaskName' (the service replaces it)"
+    Log "removing leftover logon task '$TaskName' (the service replaces it)"
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
 }
 
@@ -125,5 +171,5 @@ Write-Host ''
 Write-Host '  UNINSTALL:'
 Write-Host "     Stop-Service $ServiceName; sc.exe delete $ServiceName"
 Write-Host "     Remove-Item '$DataDir' -Recurse -Force"
-Write-Host '     (Mode A can be restored anytime with install-windows.ps1)'
+Write-Host "     Remove-Item '$SourceDir' -Recurse -Force"
 Write-Host ''
