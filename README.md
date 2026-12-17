@@ -59,17 +59,16 @@ from [gcdkgrnvle/companion-module-rode-rodecaster2](https://github.com/gcdkgrnvl
 MIT © Bitfocus AS — see `src/LICENSE.companion-module`. All light writes go
 through that stack; nothing else on your system touches the desk.
 
-## Known quirks (learned the hard way)
+## Known quirks
 
 1. **Duo knob rings for channels 1 and 2 are hardware LEDs.** They keep glowing
    pink/green when the PC is off, no matter what software writes. Verified on
    fw 1.7.7: pot rotation events, `inputColour` writes, `headphoneColour`
    writes and the factory all-LEDs hook all leave them untouched (writes
    themselves persist fine). If those two rings bother you at night, the only
-   real fix is cutting the desk's own power — a switched or smart outlet on its
-   PSU works perfectly with this daemon.
+   real fix is cutting the power
 2. **Freeze quirk:** if the firmware can't push updates while nobody has the
-   control interface open, the desk can freeze until you replug it. Optional
+   control interface open, the rodecaster can freeze until you replug it. Optional
    hardening: add `usbhid.quirks=0x19f7:0x0095:0x400` to your kernel cmdline.
 3. **Never write `TEST.allLEDSWhite`.** It's a factory test hook; setting it to
    1 can leave every LED stuck white until the desk is power-cycled. This
