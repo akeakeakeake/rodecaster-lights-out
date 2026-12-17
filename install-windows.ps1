@@ -102,9 +102,9 @@ Write-Host '               processes at power-off without any signal, so the dae
 Write-Host '               cannot run its save-and-darken step. Your options:'
 Write-Host '                 * Put the desk power brick on a switched/smart outlet and'
 Write-Host '                   cut its power at shutdown (works 100%, rings included)'
-Write-Host '                 * Run your own service/shutdown-watcher that calls:'
-Write-Host '                     node rodecaster-lights-out.mjs --darken-once'
-Write-Host '                   (one-shot: saves preferences, darkens everything, exits)'
+Write-Host '                 * For shutdown-darkening, install the service (needs an admin'
+Write-Host '                   shell; it catches the shutdown signal and runs --darken-once):'
+Write-Host "                     irm https://github.com/$Repo/releases/latest/download/install-service.ps1 | iex"
 Write-Host ''
 Write-Host '  UNINSTALL:'
 Write-Host "     Unregister-ScheduledTask -TaskName '$TaskName' -Confirm:`$false"

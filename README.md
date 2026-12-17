@@ -9,18 +9,18 @@ A tiny systemd **user** service that talks to the desk over USB HID:
 - **Shutdown / logout** (SIGTERM) → the daemon first *saves* whatever those
   preferences currently are to a state file, *then* zeroes screen, active and
   inactive button brightness and blanks the headphone colours, so the desk is
-  properly dark at night — without destroying your daytime look on the way out.
+  properly dark at night without destroying your daytime look on the way out.
 
 Tested on a **RØDECaster Duo, firmware 1.7.7**. The protocol stack should also
 work on the RØDECaster Pro II (untested).
 
 ## Platform support
 
-| OS              | Status                                                                                  |
-| --------------- | --------------------------------------------------------------------------------------- |
-| Linux (systemd) | Tested — full login/shutdown cycles verified on real hardware                          |
-| macOS           | Best-effort, **untested** — `install-mac.sh` + LaunchAgent provided                  |
-| Windows         | Partial — protocol works; shutdown darkening needs a service that doesn't exist yet    |
+| OS              | Status                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| Linux (systemd) | Tested; full login/shutdown cycles verified on real hardware                                       |
+| macOS           | Best-effort, **untested**; `install-mac.sh` + LaunchAgent provided                                 |
+| Windows         | Untested; two modes: logon task (no admin, brighten only) or service (admin, darkens at shutdown)  |
 
 ## Quick install (Linux)
 
@@ -30,7 +30,7 @@ curl -fsSL https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest
 
 Fetches the code, installs dependencies, asks for admin rights once (udev rule),
 and enables the service. Re-running updates an existing install. Prefer to see
-what it does first? Read `install.sh`, then run it — or follow the manual steps.
+what it does first? Read `install.sh`, then run it, or follow the manual steps.
 
 ## Requirements
 
@@ -46,7 +46,7 @@ git clone https://github.com/akeakeakeake/rodecaster-lights-out ~/.local/share/r
 cd ~/.local/share/rodecaster-lights-out
 npm install
 
-# 2. Grant USB access (generic uaccess rule — no group hardcoding)
+# 2. Grant USB access (generic uaccess rule; no group hardcoding)
 sudo cp udev/50-rodecaster.rules /etc/udev/rules.d/
 sudo udevadm control --reload
 sudo udevadm trigger --subsystem-match=hidraw --action=add
@@ -67,10 +67,10 @@ The desk's saved preferences live in `~/.local/state/rodecaster-lights-out/state
 
 ## Other platforms (best-effort, untested)
 
-The protocol layer is portable — node-hid/hidapi enumerates the desk's control
+The protocol layer is portable; node-hid/hidapi enumerates the desk's control
 collection with its usage page and product id on all three OSes, no drivers or
-admin rights needed — but only the Linux lifecycle has been verified on real
-hardware. Here's what exists for the rest:
+admin rights needed. Only the Linux lifecycle has been verified on real
+hardware, though. Here's what exists for the rest:
 
 ### macOS
 
@@ -79,7 +79,7 @@ permission on macOS). A best-effort LaunchAgent replicates the systemd
 behaviour: starts at GUI login (`RunAtLoad`), stays alive (`KeepAlive`), and
 receives SIGTERM at logout/shutdown, which triggers the save-and-darken.
 
-**One-shot installer** (untested — review `install-mac.sh` first if you like):
+**One-shot installer** (untested; review `install-mac.sh` first if you like):
 
 ```sh
 curl -fsSL https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-mac.sh | bash
@@ -92,12 +92,18 @@ Or manually:
 3. `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.rodecaster-lights-out.plist`
 
 Logs go to `/tmp/rodecaster-lights-out.log`. If your desk misbehaves, please
-open an issue with your macOS version and the log — real-hardware feedback is
+open an issue with your macOS version and the log; real-hardware feedback is
 what turns this from "best-effort" into "supported".
 
 ### Windows
 
-**One-shot installer** (untested — installs the logon-brighten half only):
+The protocol works on Windows, but darkening at shutdown needs a real Windows
+service, because Windows kills user-session processes at power-off without any
+signal. Two modes exist; pick one.
+
+**Mode A: logon task (no admin; brighten only)**
+
+One-shot installer (untested; review `install-windows.ps1` first if you like):
 
 ```powershell
 irm https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-windows.ps1 | iex
@@ -106,35 +112,67 @@ irm https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/downlo
 It registers a current-user scheduled task (`RODECaster Lights Out`, no admin
 rights needed) that runs the daemon hidden at every logon via
 `windows/run-lights-out.vbs`; logs go to `%TEMP%\rodecaster-lights-out.log`.
-The daemon reconnects on its own if you replug the desk's USB.
+The daemon reconnects on its own if you replug the desk's USB. The desk stays
+bright at shutdown in this mode; Mode B fixes that.
 
-- **Doesn't work:** darkening at shutdown. Windows terminates user-session
-  processes at power-off without signals or grace, so the daemon can't run its
-  save-and-darken step. The proper fix is wrapping it as a real Windows service
-  that receives `SERVICE_CONTROL_SHUTDOWN` — PRs very welcome from anyone with
-  a Duo and a Windows box. In the meantime the daemon ships a one-shot mode
-  your own watcher/service can call:
+**Mode B: service (admin; brighten + darken)**
 
-  ```
-  node rodecaster-lights-out.mjs --darken-once
-  ```
+A small C# wrapper (`windows/RODECasterLightsOutService.cs`) is compiled at
+install time with the .NET Framework compiler that ships with every Windows
+10/11 machine, so nothing third-party is downloaded. The service runs the
+daemon from boot, restarts it if it dies, and catches the shutdown control, so
+it can run the daemon's one-shot mode before power-off:
 
-  (connects, saves your current preferences, zeroes everything light-related,
-  exits — the exact shutdown sequence, on demand)
-- **Works right now:** put the desk's power brick on a switched or smart outlet
-  and cut its power at shutdown — everything goes dark, hardware rings included.
+```
+node rodecaster-lights-out.mjs --darken-once
+```
+
+(connects, saves your current preferences, zeroes everything light-related,
+exits; the exact shutdown sequence, on demand).
+
+Two steps, both best-effort and untested on real hardware:
+
+```powershell
+# 1. as your normal user: install code + dependencies (this is Mode A)
+irm https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-windows.ps1 | iex
+
+# 2. from an elevated PowerShell: convert to the service
+#    (removes the logon task, so only one daemon runs)
+irm https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-service.ps1 | iex
+```
+
+Caveats, honestly:
+
+- No Windows machine with a Duo was available for testing, so this is
+  community-feedback material; open an issue with
+  `C:\ProgramData\rodecaster-lights-out\service.log` if it misbehaves.
+- SCM allows stopping services only a few seconds at shutdown. The wrapper
+  budgets ~4 seconds for darkening; if that isn't enough (or the desk is off),
+  the desk simply stays bright, which is Mode A's behaviour anyway. No
+  regression.
+- With Fast Startup the shutdown path may differ; worst case the desk stays
+  bright until the next login.
+- Service state and logs live in `C:\ProgramData\rodecaster-lights-out\`
+  (the service runs as SYSTEM).
+- Test without installing: stop the service, then run
+  `RodeCasterLightsOutService.exe --console <install-dir>`; Ctrl+C darkens the
+  desk and exits.
+
+**Works right now on any Windows setup:** put the desk's power brick on a
+switched or smart outlet and cut its power at shutdown; everything goes dark,
+hardware rings included.
 
 ## How it works
 
 The RØDECaster Duo exposes a control interface over USB HID (vendor `0x19f7`,
 product `0x0095`) speaking a JUCE `ValueTree` protocol. The daemon pins device
-selection to the control face by USB product id — stable across Linux, macOS
-and Windows — because the desk presents *two* HID faces and the stock node-hid
+selection to the control face by USB product id (stable across Linux, macOS and
+Windows), because the desk presents *two* HID faces and the stock node-hid
 filter can grab the wrong one.
 
 The protocol implementation is vendored (trimmed to the files actually used)
 from [gcdkgrnvle/companion-module-rode-rodecaster2](https://github.com/gcdkgrnvle/companion-module-rode-rodecaster2),
-MIT © Bitfocus AS — see `src/LICENSE.companion-module`. All light writes go
+MIT © Bitfocus AS; see `src/LICENSE.companion-module`. All light writes go
 through that stack; nothing else on your system touches the desk.
 
 ## Known quirks
@@ -150,7 +188,7 @@ through that stack; nothing else on your system touches the desk.
    hardening: add `usbhid.quirks=0x19f7:0x0095:0x400` to your kernel cmdline.
 3. **Never write `TEST.allLEDSWhite`.** It's a factory test hook; setting it to
    1 can leave every LED stuck white until the desk is power-cycled. This
-   daemon never touches it. (Recovery: reboot the desk — all stored settings,
+   daemon never touches it. (Recovery: reboot the desk; all stored settings,
    including this daemon's, survive a reboot.)
 4. **Writes persist across desk reboots**, including the shutdown zeros. If you
    run the desk standalone between PC sessions it will stay dark until your
@@ -159,14 +197,14 @@ through that stack; nothing else on your system touches the desk.
 
 ## Troubleshooting
 
-- `node tools/probe-state.mjs` — dump every light-related value the desk
+- `node tools/probe-state.mjs`: dump every light-related value the desk
   currently reports (read-only). Run it with the service stopped for a clean view.
-- `node tools/nudge-repaint.mjs` — forces real value *transitions* on the GUI
+- `node tools/nudge-repaint.mjs`: forces real value *transitions* on the GUI
   brightness/metering properties, which can unstick firmware LED rendering
   after a stuck-white episode short of a full desk reboot.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Vendored protocol code in `src/` is MIT © Bitfocus AS
+MIT; see [LICENSE](LICENSE). Vendored protocol code in `src/` is MIT © Bitfocus AS
 and the companion-module authors; their license text is kept at
 `src/LICENSE.companion-module`.

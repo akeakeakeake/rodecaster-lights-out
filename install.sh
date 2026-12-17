@@ -152,6 +152,6 @@ $(printf '\033[1;32m==>\033[0m') RØDECaster Lights Out installed.
       sudo rm /etc/udev/rules.d/50-rodecaster.rules   # optional
 
 Note: the knob rings on Duo channels 1-2 are hardware LEDs and stay lit
-when the desk has its own power — see the README's Known quirks.
+when the desk has its own power; see the README's Known quirks.
 
 EOF
