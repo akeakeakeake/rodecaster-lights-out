@@ -1,6 +1,6 @@
 # rodecaster-screen
 
-Keep your RØDECaster Duo **bright while your PC is on, and dark when it's off** —
+Keep your RØDECaster Duo **bright while your PC is on, and dark when it's off**
 
 A tiny systemd **user** service that talks to the desk over USB HID:
 
