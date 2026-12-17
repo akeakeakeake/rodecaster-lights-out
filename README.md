@@ -14,6 +14,24 @@ A tiny systemd **user** service that talks to the desk over USB HID:
 Tested on a **RØDECaster Duo, firmware 1.7.7**. The protocol stack should also
 work on the RØDECaster Pro II (untested).
 
+## Platform support
+
+| OS              | Status                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------- |
+| Linux (systemd) | ✅ tested — full login/shutdown cycles verified on real hardware                          |
+| macOS           | 🧪 best-effort, **untested** — LaunchAgent provided, see [Other platforms](#other-platforms-best-effort-untested) |
+| Windows         | ⚠️ partial — protocol works; shutdown darkening needs a service that doesn't exist yet    |
+
+## Quick install (Linux)
+
+```sh
+curl -fsSL https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install.sh | bash
+```
+
+Fetches the code, installs dependencies, asks for admin rights once (udev rule),
+and enables the service. Re-running updates an existing install. Prefer to see
+what it does first? Read `install.sh`, then run it — or follow the manual steps.
+
 ## Requirements
 
 - Linux with a systemd user session
@@ -47,12 +65,52 @@ systemctl --user enable --now rodecaster-lights-out.service
 
 The desk's saved preferences live in `~/.local/state/rodecaster-lights-out/state.json`.
 
+## Other platforms (best-effort, untested)
+
+The protocol layer is portable — node-hid/hidapi enumerates the desk's control
+collection with its usage page and product id on all three OSes, no drivers or
+admin rights needed — but only the Linux lifecycle has been verified on real
+hardware. Here's what exists for the rest:
+
+### macOS
+
+No udev-style step is needed (vendor HID collections require no special
+permission on macOS). A best-effort LaunchAgent replicates the systemd
+behaviour: starts at GUI login (`RunAtLoad`), stays alive (`KeepAlive`), and
+receives SIGTERM at logout/shutdown, which triggers the save-and-darken.
+
+1. Clone to `~/.local/share/rodecaster-lights-out` and `npm install` there
+2. `cp macos/com.rodecaster-lights-out.plist ~/Library/LaunchAgents/`
+3. `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.rodecaster-lights-out.plist`
+
+Logs go to `/tmp/rodecaster-lights-out.log`. If your desk misbehaves, please
+open an issue with your macOS version and the log — real-hardware feedback is
+what turns this from "best-effort" into "supported".
+
+### Windows
+
+- **Works in principle:** starting the daemon at logon (brightens + restores).
+  Example via Task Scheduler (untested — adjust paths to your install):
+
+  ```cmd
+  schtasks /Create /TN "RODECaster Lights Out" /SC ONLOGON /TR "powershell -WindowStyle Hidden -Command node \"%USERPROFILE%\.local\share\rodecaster-lights-out\rodecaster-lights-out.mjs\""
+  ```
+
+- **Doesn't work:** darkening at shutdown. Windows terminates user-session
+  processes at power-off without signals or grace, so the daemon can't run its
+  save-and-darken step. The proper fix is wrapping it as a real Windows service
+  that receives `SERVICE_CONTROL_SHUTDOWN` — PRs very welcome from anyone with
+  a Duo and a Windows box.
+- **Works right now:** put the desk's power brick on a switched or smart outlet
+  and cut its power at shutdown — everything goes dark, hardware rings included.
+
 ## How it works
 
 The RØDECaster Duo exposes a control interface over USB HID (vendor `0x19f7`,
-interface 9) speaking a JUCE `ValueTree` protocol. The daemon pins device
-selection to that interface, because the desk presents *two* HID faces and the
-stock node-hid filter can grab the wrong one.
+product `0x0095`) speaking a JUCE `ValueTree` protocol. The daemon pins device
+selection to the control face by USB product id — stable across Linux, macOS
+and Windows — because the desk presents *two* HID faces and the stock node-hid
+filter can grab the wrong one.
 
 The protocol implementation is vendored (trimmed to the files actually used)
 from [gcdkgrnvle/companion-module-rode-rodecaster2](https://github.com/gcdkgrnvle/companion-module-rode-rodecaster2),

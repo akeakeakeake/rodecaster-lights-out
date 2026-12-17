@@ -13,9 +13,9 @@
  * destroying the daytime look on the way out.
  *
  * Protocol stack vendored from gcdkgrnvle/companion-module-rode-rodecaster2
- * (MIT). Device selection is pinned to the Duo's control interface
- * (vendor 0x19f7, interface 9) because the stock filter also matches the
- * desk's other HID face and may pick the wrong one.
+ * (MIT). Device selection is pinned to the Duo's control face by USB product
+ * id (0x19f7:0x0095), which is stable across Linux/macOS/Windows, because the
+ * desk presents a second HID face that the stock filter may pick instead.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -51,12 +51,22 @@ function writeState(patch) {
 	}
 }
 
-HID.setDriverType('hidraw')
+if (process.platform === 'linux') HID.setDriverType('hidraw')
 
 // node-hid shim that only exposes the Duo/Pro II control interface.
+// Primary pin: USB product id 0x0095 — the control face's PID comes from the
+// device's USB descriptor and is therefore identical on Linux, macOS and
+// Windows (unlike hidraw interface numbers). The interface/usagePage filter
+// mirrors the upstream transport as a fallback for odd enumerations.
+const RODE_VENDOR = 0x19f7
+const DUO_CONTROL_PID = 0x0095
 const controlOnly = {
 	setDriverType: (...args) => HID.setDriverType(...args),
-	devices: () => HID.devices().filter((d) => d.vendorId === 0x19f7 && d.interface === 9),
+	devices: () => {
+		const rode = HID.devices().filter((d) => d.vendorId === RODE_VENDOR)
+		const byPid = rode.filter((d) => d.productId === DUO_CONTROL_PID)
+		return byPid.length ? byPid : rode.filter((d) => d.interface === 9 || d.usagePage === 0xff00)
+	},
 	HIDAsync: HID.HIDAsync,
 }
 
