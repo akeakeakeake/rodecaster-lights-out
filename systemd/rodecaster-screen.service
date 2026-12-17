@@ -1,0 +1,18 @@
+[Unit]
+Description=RØDECaster Duo screen/buttons: bright with session, dark at shutdown
+After=graphical-session.target
+Wants=graphical-session.target
+
+[Service]
+Type=simple
+# Adjust the path if you installed the repo somewhere other than
+# ~/.local/share/rodecaster-screen
+ExecStart=/usr/bin/env node %h/.local/share/rodecaster-screen/rodecaster-screen.mjs
+Restart=on-failure
+RestartSec=5
+# SIGTERM goes to the daemon, which saves user settings and writes
+# brightness 0 / black before exiting.
+TimeoutStopSec=10
+
+[Install]
+WantedBy=graphical-session.target
