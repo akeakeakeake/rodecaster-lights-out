@@ -32,11 +32,13 @@ case "$(uname -s)" in
 	Linux) ;;
 	Darwin)
 		warn "This installer is Linux-only (systemd + udev)."
-		warn "macOS: see the README's 'Other platforms' section — a best-effort LaunchAgent is provided."
+		warn "macOS (best-effort, untested):"
+		warn "  curl -fsSL https://github.com/$REPO/releases/latest/download/install-mac.sh | bash"
 		exit 1 ;;
 	MINGW*|MSYS*|CYGWIN*|Windows_NT)
 		warn "This installer is Linux-only (systemd + udev)."
-		warn "Windows: see the README's 'Other platforms' section for what works and what doesn't."
+		warn "Windows (best-effort; logon-brighten only — no shutdown-darkening without a service):"
+		warn "  irm https://github.com/$REPO/releases/latest/download/install-windows.ps1 | iex"
 		exit 1 ;;
 	*)
 		die "unsupported OS: $(uname -s)" ;;

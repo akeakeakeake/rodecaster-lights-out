@@ -19,7 +19,7 @@ work on the RØDECaster Pro II (untested).
 | OS              | Status                                                                                  |
 | --------------- | --------------------------------------------------------------------------------------- |
 | Linux (systemd) | Tested — full login/shutdown cycles verified on real hardware                          |
-| macOS           | Best-effort, **untested** — LaunchAgent provided, see [Other platforms](#other-platforms-best-effort-untested) |
+| macOS           | Best-effort, **untested** — `install-mac.sh` + LaunchAgent provided                  |
 | Windows         | Partial — protocol works; shutdown darkening needs a service that doesn't exist yet    |
 
 ## Quick install (Linux)
@@ -79,6 +79,14 @@ permission on macOS). A best-effort LaunchAgent replicates the systemd
 behaviour: starts at GUI login (`RunAtLoad`), stays alive (`KeepAlive`), and
 receives SIGTERM at logout/shutdown, which triggers the save-and-darken.
 
+**One-shot installer** (untested — review `install-mac.sh` first if you like):
+
+```sh
+curl -fsSL https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-mac.sh | bash
+```
+
+Or manually:
+
 1. Clone to `~/.local/share/rodecaster-lights-out` and `npm install` there
 2. `cp macos/com.rodecaster-lights-out.plist ~/Library/LaunchAgents/`
 3. `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.rodecaster-lights-out.plist`
@@ -89,18 +97,30 @@ what turns this from "best-effort" into "supported".
 
 ### Windows
 
-- **Works in principle:** starting the daemon at logon (brightens + restores).
-  Example via Task Scheduler (untested — adjust paths to your install):
+**One-shot installer** (untested — installs the logon-brighten half only):
 
-  ```cmd
-  schtasks /Create /TN "RODECaster Lights Out" /SC ONLOGON /TR "powershell -WindowStyle Hidden -Command node \"%USERPROFILE%\.local\share\rodecaster-lights-out\rodecaster-lights-out.mjs\""
-  ```
+```powershell
+irm https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-windows.ps1 | iex
+```
+
+It registers a current-user scheduled task (`RODECaster Lights Out`, no admin
+rights needed) that runs the daemon hidden at every logon via
+`windows/run-lights-out.vbs`; logs go to `%TEMP%\rodecaster-lights-out.log`.
+The daemon reconnects on its own if you replug the desk's USB.
 
 - **Doesn't work:** darkening at shutdown. Windows terminates user-session
   processes at power-off without signals or grace, so the daemon can't run its
   save-and-darken step. The proper fix is wrapping it as a real Windows service
   that receives `SERVICE_CONTROL_SHUTDOWN` — PRs very welcome from anyone with
-  a Duo and a Windows box.
+  a Duo and a Windows box. In the meantime the daemon ships a one-shot mode
+  your own watcher/service can call:
+
+  ```
+  node rodecaster-lights-out.mjs --darken-once
+  ```
+
+  (connects, saves your current preferences, zeroes everything light-related,
+  exits — the exact shutdown sequence, on demand)
 - **Works right now:** put the desk's power brick on a switched or smart outlet
   and cut its power at shutdown — everything goes dark, hardware rings included.
 

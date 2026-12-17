@@ -31,6 +31,12 @@ const APPLY_DELAY_MS = 700 // let firmware apply the writes before we close
 const HARD_EXIT_MS = 4000 // safety: never outlive systemd's stop window by much
 const STATE_FILE = `${process.env.HOME}/.local/state/rodecaster-lights-out/state.json`
 
+// --darken-once: run the shutdown sequence (save current preferences, then
+// zero/black everything light-related) and exit. A one-shot building block for
+// platforms whose OS has no "please darken me before power-off" signal for
+// user processes — e.g. a Windows service or shutdown watcher can call this.
+const DARKEN_ONCE = process.argv.includes('--darken-once')
+
 const clamp = (n) => Math.min(MAX, Math.max(OFF, n))
 
 function readState() {
@@ -93,7 +99,12 @@ function headphonePaths() {
 
 let brightened = false
 device.on('status', (state) => {
-	if (state !== 'ready' || brightened) return
+	if (state !== 'ready' || brightened || stopping) return
+	if (DARKEN_ONCE) {
+		brightened = true
+		void shutdown()
+		return
+	}
 	brightened = true
 	void (async () => {
 		try {
@@ -163,6 +174,14 @@ async function shutdown() {
 
 process.on('SIGTERM', () => void shutdown())
 process.on('SIGINT', () => void shutdown())
+
+if (DARKEN_ONCE) {
+	// One-shot mode: don't wait forever if the desk is off/unplugged.
+	setTimeout(() => {
+		console.error('[rodecaster] --darken-once: desk never became ready')
+		process.exit(1)
+	}, 15000).unref()
+}
 
 device.start()
 console.error('[rodecaster] waiting for desk...')
