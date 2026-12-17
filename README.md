@@ -125,11 +125,8 @@ It fetches the code and dependencies when nothing is installed there yet,
 compiles the wrapper, registers and starts the service, and removes a
 leftover logon task from older installs so only one daemon runs.
 
-Caveats, honestly:
+Caveats:
 
-- No Windows machine with a Duo was available for testing, so this is
-  community-feedback material; open an issue with
-  `C:\ProgramData\rodecaster-lights-out\service.log` if it misbehaves.
 - SCM allows stopping services only a few seconds at shutdown. The wrapper
   budgets ~4 seconds for darkening; if that isn't enough (or the desk is off),
   the desk simply stays bright until your next login, no worse than not
@@ -141,10 +138,6 @@ Caveats, honestly:
 - Test without installing: stop the service, then run
   `RodeCasterLightsOutService.exe --console <install-dir>`; Ctrl+C darkens the
   desk and exits.
-
-**Works right now on any Windows setup:** put the desk's power brick on a
-switched or smart outlet and cut its power at shutdown; everything goes dark,
-hardware rings included.
 
 ## How it works
 
