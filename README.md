@@ -1,4 +1,4 @@
-# rodecaster-lights-out
+# RØDECaster Lights Out
 
 Keep your RØDECaster Duo **bright while your PC is on, and dark when it's off**
 
