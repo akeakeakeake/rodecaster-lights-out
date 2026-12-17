@@ -1,4 +1,4 @@
-# rodecaster-screen
+# rodecaster-lights-out
 
 Keep your RØDECaster Duo **bright while your PC is on, and dark when it's off**
 
@@ -24,7 +24,7 @@ work on the RØDECaster Pro II (untested).
 
 ```sh
 # 1. Get the code + dependencies
-git clone https://github.com/akeakeakeake/rodecaster-screen ~/.local/share/rodecaster-screen
+git clone https://github.com/akeakeakeake/rodecaster-lights-out ~/.local/share/rodecaster-screen
 cd ~/.local/share/rodecaster-screen
 npm install
 

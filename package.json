@@ -1,5 +1,5 @@
 {
-	"name": "rodecaster-screen",
+	"name": "rodecaster-lights-out",
 	"version": "1.0.0",
 	"description": "Keep a RØDECaster Duo bright while the PC is on and dark when it's off, saving and restoring your lighting preferences",
 	"type": "module",
