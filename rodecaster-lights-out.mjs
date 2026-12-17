@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * rodecaster-screen — keep the RØDECaster Duo's screen and buttons bright
+ * rodecaster-lights-out — keep the RØDECaster Duo's screen and buttons bright
  * while the desktop session is up, and dark them at logout/shutdown.
  *
  * Runs as a systemd user service. On 'ready' it writes max brightness to
@@ -29,7 +29,7 @@ const OFF = 0
 const BLACK = 'ff000000' // opaque black: kills the knob-ring colour LEDs
 const APPLY_DELAY_MS = 700 // let firmware apply the writes before we close
 const HARD_EXIT_MS = 4000 // safety: never outlive systemd's stop window by much
-const STATE_FILE = `${process.env.HOME}/.local/state/rodecaster-screen/state.json`
+const STATE_FILE = `${process.env.HOME}/.local/state/rodecaster-lights-out/state.json`
 
 const clamp = (n) => Math.min(MAX, Math.max(OFF, n))
 

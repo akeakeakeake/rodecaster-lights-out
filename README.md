@@ -24,8 +24,8 @@ work on the RØDECaster Pro II (untested).
 
 ```sh
 # 1. Get the code + dependencies
-git clone https://github.com/akeakeakeake/rodecaster-lights-out ~/.local/share/rodecaster-screen
-cd ~/.local/share/rodecaster-screen
+git clone https://github.com/akeakeakeake/rodecaster-lights-out ~/.local/share/rodecaster-lights-out
+cd ~/.local/share/rodecaster-lights-out
 npm install
 
 # 2. Grant USB access (generic uaccess rule — no group hardcoding)
@@ -36,16 +36,16 @@ sudo udevadm trigger --subsystem-match=hidraw --action=add
 
 # 3. Install the service (starts at login, stops + darkens at logout/shutdown)
 mkdir -p ~/.config/systemd/user
-cp systemd/rodecaster-screen.service ~/.config/systemd/user/
+cp systemd/rodecaster-lights-out.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now rodecaster-screen.service
+systemctl --user enable --now rodecaster-lights-out.service
 ```
 
 > **Note:** the unit file assumes the repo lives at
-> `~/.local/share/rodecaster-screen`. If you install it elsewhere, edit
-> `ExecStart` in the copied unit to point at your `rodecaster-screen.mjs`.
+> `~/.local/share/rodecaster-lights-out`. If you install it elsewhere, edit
+> `ExecStart` in the copied unit to point at your `rodecaster-lights-out.mjs`.
 
-The desk's saved preferences live in `~/.local/state/rodecaster-screen/state.json`.
+The desk's saved preferences live in `~/.local/state/rodecaster-lights-out/state.json`.
 
 ## How it works
 
