@@ -22,7 +22,9 @@ REPO="akeakeakeake/rodecaster-lights-out"
 BRANCH="${RLTS_BRANCH:-main}"
 INSTALL_DIR="$HOME/.local/share/rodecaster-lights-out"
 LABEL="com.rodecaster.lights-out"
-PLIST_NAME="$LABEL.plist"
+# The template file uses dashes; the dotted form is only the launchd Label
+# inside it, so do not derive the filename from $LABEL.
+PLIST_NAME="com.rodecaster-lights-out.plist"
 
 log()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
