@@ -182,9 +182,9 @@ through that stack; nothing else on your system touches the desk.
 
 ## Emergency restart
 
-**Lights are still off after restart? Run `tools/emergency-restart.sh`
+**Lights are still off after restart? Run `tools/emergency-restart-linux.sh`
 (Linux), `tools/emergency-restart-mac.sh` (macOS), or
-`tools/emergency-restart.ps1` (Windows).** That is the whole recovery
+`tools/emergency-restart-windows.ps1` (Windows).** That is the whole recovery
 procedure.
 
 If the desk comes up dark after login, the resident daemon did not reactivate
@@ -192,14 +192,15 @@ it. Don't fiddle with the knobs by hand: the emergency restart stops the
 resident daemon, restores screen, buttons, ring colours and knob levels from
 the state file, then restarts the daemon. Safe to run repeatedly.
 
-- **Linux:** `bash tools/emergency-restart.sh` from a clone, or install a
-  `rodecaster-emergency-restart` wrapper on your `PATH` that does the same
-  against your installed copy.
+- **Linux:** `bash tools/emergency-restart-linux.sh` from a clone, or
+  install a `rodecaster-emergency-restart` wrapper on your `PATH` that does
+  the same against your installed copy.
 - **macOS:** `bash tools/emergency-restart-mac.sh` from the install
   directory. It boots out the LaunchAgent, runs `--brighten-once`, then
   bootstraps the agent again. Untested on real macOS hardware, like the
   rest of the macOS support.
-- **Windows:** `.\tools\emergency-restart.ps1` from the install directory.
+- **Windows:** `.\tools\emergency-restart-windows.ps1` from the install
+  directory.
 - **Any OS, from the install directory:** `node rodecaster-lights-out.mjs
   --brighten-once` (set `RODECASTER_STATE_DIR` first if your state lives
   somewhere other than the default). Stop the resident daemon first, or the

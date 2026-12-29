@@ -7,7 +7,7 @@
 # handle), runs the daemon's --brighten-once restore from the state file,
 # then restarts the service. Safe to run repeatedly.
 #
-#   bash tools/emergency-restart.sh        (from a clone)
+#   bash tools/emergency-restart-linux.sh        (from a clone)
 #   rodecaster-emergency-restart           (installed copy, see README)
 set -u
 

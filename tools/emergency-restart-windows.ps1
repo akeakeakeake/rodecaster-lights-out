@@ -8,8 +8,8 @@
 #
 # Run from a PowerShell window in the install directory (the folder holding
 # rodecaster-lights-out.mjs), or point it at that folder:
-#   .\tools\emergency-restart.ps1
-#   .\tools\emergency-restart.ps1 -InstallDir 'C:\path\to\rodecaster-lights-out'
+#   .\tools\emergency-restart-windows.ps1
+#   .\tools\emergency-restart-windows.ps1 -InstallDir 'C:\path\to\rodecaster-lights-out'
 #
 # Note: this restores what the WINDOWS state file saved. If you shut down
 # Linux and boot Windows before the Windows side has ever saved its own
