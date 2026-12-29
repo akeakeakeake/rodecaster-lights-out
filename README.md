@@ -5,11 +5,13 @@ Keep your RØDECaster Duo **bright while your PC is on, and dark when it's off**
 A tiny systemd **user** service that talks to the desk over USB HID:
 
 - **Login** → screen + buttons to max brightness, and your saved preferences
-  (idle/inactive button brightness, headphone knob-ring colours) are restored.
+  (idle/inactive button brightness, headphone knob-ring colours, and knob
+  levels) are restored.
 - **Shutdown / logout** (SIGTERM) → the daemon first *saves* whatever those
   preferences currently are to a state file, *then* zeroes screen, active and
-  inactive button brightness and blanks the headphone colours, so the desk is
-  properly dark at night without destroying your daytime look on the way out.
+  inactive button brightness, blanks the headphone colours, and zeroes every
+  knob level, so the desk is properly dark at night without destroying your
+  daytime look on the way out.
 
 Tested on a **RØDECaster Duo, firmware 1.7.7**. The protocol stack should also
 work on the RØDECaster Pro II (untested).
@@ -154,12 +156,14 @@ through that stack; nothing else on your system touches the desk.
 
 ## Known quirks
 
-1. **Duo knob rings for channels 1 and 2 are hardware LEDs.** They keep glowing
-   pink/green when the PC is off, no matter what software writes. Verified on
-   fw 1.7.7: pot rotation events, `inputColour` writes, `headphoneColour`
-   writes and the factory all-LEDs hook all leave them untouched (writes
-   themselves persist fine). If those two rings bother you at night, the only
-   real fix is cutting the power
+1. **The headphone knob rings are level meters, not colour settings.** They
+   fill with the knob's `potLevel`, so blacking `headphoneColour` or
+   `inputColour` never extinguished them (verified on fw 1.7.7: both writes,
+   opaque and transparent black, plus the factory all-LEDs hook, all leave
+   them untouched). The fix is `potLevel` itself, which *is* writable: the
+   daemon saves all knob levels at shutdown, zeroes them (rings go dark), and
+   restores them at login. Turning a knob back up by hand works too, of
+   course, but then your saved level is whatever you left it at.
 2. **Freeze quirk:** if the firmware can't push updates while nobody has the
    control interface open, the rodecaster can freeze until you replug it. Optional
    hardening: add `usbhid.quirks=0x19f7:0x0095:0x400` to your kernel cmdline.
@@ -171,6 +175,65 @@ through that stack; nothing else on your system touches the desk.
    run the desk standalone between PC sessions it will stay dark until your
    next login. That's the point, but don't panic like I did when the power
    button seemed dead on an all-dark desk.
+
+## Emergency restart
+
+**Lights are still off after restart? Run `tools/emergency-restart.sh`
+(Linux) or `tools/emergency-restart.ps1` (Windows).** That is the whole
+recovery procedure.
+
+If the desk comes up dark after login, the resident daemon did not reactivate
+it. Don't fiddle with the knobs by hand: the emergency restart stops the
+resident daemon, restores screen, buttons, ring colours and knob levels from
+the state file, then restarts the daemon. Safe to run repeatedly.
+
+- **Linux:** `bash tools/emergency-restart.sh` from a clone, or install a
+  `rodecaster-emergency-restart` wrapper on your `PATH` that does the same
+  against your installed copy.
+- **Windows:** `.\tools\emergency-restart.ps1` from the install directory.
+- **Any OS, from the install directory:** `node rodecaster-lights-out.mjs
+  --brighten-once` (set `RODECASTER_STATE_DIR` first if your state lives
+  somewhere other than the default). Stop the resident daemon first, or the
+  two will fight over the HID handle.
+
+## Dual-boot
+
+Linux and Windows keep **separate** state files, because each OS only sees
+its own partition:
+
+| OS      | State file                                                          |
+| ------- | ------------------------------------------------------------------- |
+| Linux   | `~/.local/state/rodecaster-lights-out/state.json`                   |
+| Windows | `C:\ProgramData\rodecaster-lights-out\state.json`                   |
+
+(Pre-rename Linux installs use `~/.local/state/rodecaster-screen/state.json`;
+the sync script below checks both.) Shutting down one OS zeroes the desk,
+and the first boot into the other OS brightens the screen and buttons but
+cannot restore knob levels or ring colours it has never saved. Turn the
+knobs up by hand once, and the next shutdown on that OS saves them, so it
+restores them from then on. The same applies in reverse.
+
+To share one state instead, copy the file across. Do it from **Linux**, with
+the Windows drive mounted, because Windows usually cannot read Linux ext4:
+
+```sh
+# Linux state -> Windows (before booting Windows)
+tools/dualboot-sync-state.sh --to-windows /mnt/c/ProgramData/rodecaster-lights-out/state.json
+
+# Windows state -> Linux (before booting Linux)
+tools/dualboot-sync-state.sh --from-windows /mnt/c/ProgramData/rodecaster-lights-out/state.json
+```
+
+Pass no path and the script tries to find a mounted Windows drive
+(`/mnt/c`, `/mnt/Windows`, `/mnt/*`, `/media/$USER/*`, `/run/media/$USER/*`)
+itself, and refuses to guess if it finds more than one. The destination is
+backed up to `<dest>.bak-YYYYMMDD-HHMMSS` first, and the source must be a
+valid JSON object before anything is copied.
+
+By hand, the same thing is just: find `state.json` at either path above
+(on Windows, mount the Linux partition first, or copy the file to a USB
+stick / shared folder), copy it over the file at the other path, and reboot
+into that OS. The next login restores exactly what the file says.
 
 ## Troubleshooting
 
