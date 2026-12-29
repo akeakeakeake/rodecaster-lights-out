@@ -81,7 +81,7 @@ permission on macOS). A best-effort LaunchAgent replicates the systemd
 behaviour: starts at GUI login (`RunAtLoad`), stays alive (`KeepAlive`), and
 receives SIGTERM at logout/shutdown, which triggers the save-and-darken.
 
-**One-shot installer** (untested; review `install-mac.sh` first if you like):
+**One-shot installer** (untested):
 
 ```sh
 curl -fsSL https://github.com/akeakeakeake/rodecaster-lights-out/releases/latest/download/install-mac.sh | bash
